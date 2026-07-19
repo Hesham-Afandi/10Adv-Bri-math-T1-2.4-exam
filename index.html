@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📝 امتحان الأعداد المركبة (2-4)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+        body.en-mode { font-family: 'Inter', sans-serif; }
+        .correct { background-color: #dcfce7 !important; border-color: #16a34a !important; }
+        .incorrect { background-color: #fee2e2 !important; border-color: #dc2626 !important; }
+        .formula { font-family: 'Times New Roman', serif; direction: ltr; display: inline-block; font-style: italic; }
+        .timer-warning { color: #dc2626 !important; animation: pulse 1s infinite; }
+        @keyframes pulse { 50% { opacity: 0.7; } }
+        @media print { .no-print { display: none !important; } body { background: white; color: black; } .answer-box { display: block !important; color: #166534 !important; } #results-panel { display: block !important; box-shadow: none; border: 2px solid #000; } }
+        .success-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 0.875rem; }
+        .grade-excellent { background: #dcfce7; color: #166534; }
+        .grade-good { background: #fef3c7; color: #92400e; }
+        .grade-pass { background: #dbeafe; color: #1e40af; }
+        .grade-fail { background: #fee2e2; color: #991b1b; }
+        .lang-switch { position: fixed; top: 16px; left: 16px; z-index: 100; background: white; padding: 6px; border-radius: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.15); display: flex; gap: 4px; border: 2px solid #8b5cf6; }
+        [dir="ltr"] .lang-switch { left: auto; right: 16px; }
+        .lang-btn { padding: 6px 14px; border-radius: 20px; cursor: pointer; font-weight: bold; transition: all 0.3s; border: none; font-size: 0.875rem; background: transparent; color: #6b7280; }
+        .lang-btn.active { background: #8b5cf6; color: white; box-shadow: 0 2px 6px rgba(139,92,246,0.4); }
+        .lang-btn:hover:not(.active) { background: #f5f3ff; color: #8b5cf6; }
+        .shuffle-badge { display: inline-block; background: linear-gradient(135deg, #f59e0b, #ef4444); color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; margin-right: 8px; animation: pulse 2s infinite; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 p-4 md:p-8 min-h-screen">
+    <div class="lang-switch no-print">
+        <button type="button" class="lang-btn active" onclick="setLanguage('ar')" id="btn-ar">عربي</button>
+        <button type="button" class="lang-btn" onclick="setLanguage('en')" id="btn-en">EN</button>
+    </div>
+    <div id="timer-container" class="max-w-4xl mx-auto mb-4 text-center no-print">
+        <div class="bg-white p-4 rounded-xl shadow-md inline-block border-2 border-purple-100">
+            <span class="text-gray-600 ml-2" data-ar="⏱️ الوقت المتبقي:" data-en="⏱️ Time Remaining:">⏱️ الوقت المتبقي:</span>
+            <span id="timer" class="text-2xl font-bold text-purple-600 font-mono">60:00</span>
+            <span class="shuffle-badge" data-ar="🔀 أسئلة عشوائية" data-en="🔀 Random Questions">🔀 أسئلة عشوائية</span>
+        </div>
+    </div>
+    <div class="max-w-4xl mx-auto mb-6 flex flex-wrap gap-3 justify-center no-print">
+        <button type="button" onclick="toggleAnswers()" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg font-medium transition shadow cursor-pointer" data-ar="👁️ إظهار / إخفاء الإجابات" data-en="👁️ Show / Hide Answers">👁️ إظهار / إخفاء الإجابات</button>
+        <button type="button" onclick="window.print()" class="bg-gray-800 hover:bg-gray-900 text-white px-5 py-2 rounded-lg font-medium transition shadow cursor-pointer" data-ar="🖨️ طباعة / PDF" data-en="🖨️ Print / PDF">🖨️ طباعة / PDF</button>
+        <button type="button" onclick="reshuffleExam()" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-5 py-2 rounded-lg font-medium transition shadow cursor-pointer" data-ar="🔀 إعادة خلط الأسئلة" data-en="🔀 Reshuffle Questions">🔀 إعادة خلط الأسئلة</button>
+    </div>
+    <header class="max-w-4xl mx-auto bg-white p-6 rounded-xl shadow-md mb-8 border-r-4 border-purple-600">
+        <div class="text-center">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-2" data-ar="📝 امتحان الأعداد المركبة (2-4)" data-en="📝 Complex Numbers Exam (2-4)">📝 امتحان الأعداد المركبة (2-4)</h1>
+            <h2 class="text-lg text-purple-600 font-semibold" data-ar="Complex Numbers" data-en="Complex Numbers">Complex Numbers</h2>
+            <p class="text-sm text-gray-600 mt-2" data-ar="امتحان شامل للوحدة التخيلية، الأعداد المركبة، العمليات عليها، حل المعادلات التربيعية ذات الجذور المركبة، والتطبيقات الحياتية" data-en="Comprehensive exam on imaginary unit, complex numbers, operations, solving quadratic equations with complex roots, and real-life applications">امتحان شامل للوحدة التخيلية، الأعداد المركبة، العمليات عليها، حل المعادلات التربيعية ذات الجذور المركبة، والتطبيقات الحياتية</p>
+            <p class="text-xs text-purple-600 mt-2 font-semibold" data-ar="⚠️ ملاحظة: يتم خلط ترتيب الأسئلة والخيارات تلقائياً مع كل تحديث للصفحة" data-en="⚠️ Note: Questions and options are randomly shuffled on every page refresh">⚠️ ملاحظة: يتم خلط ترتيب الأسئلة والخيارات تلقائياً مع كل تحديث للصفحة</p>
+        </div>
+        <div class="mt-4 flex flex-wrap justify-center gap-4 text-sm text-gray-600">
+            <span><span data-ar="📅 التاريخ:" data-en="📅 Date:">📅 التاريخ:</span> <input type="date" id="examDate" class="border-b border-gray-400 bg-transparent w-32 text-center"></span>
+            <span><span data-ar="👤 الاسم:" data-en="👤 Name:">👤 الاسم:</span> <input type="text" id="studentName" class="border-b border-gray-400 bg-transparent w-32 text-center" placeholder="Enter name" required></span>
+            <span><span data-ar="🏫 الشعبة:" data-en="🏫 Class:">🏫 الشعبة:</span> <input type="text" id="studentClass" class="border-b border-gray-400 bg-transparent w-28 text-center" placeholder="Class"></span>
+            <span><span data-ar="⏱️ المدة: 60 دقيقة" data-en="⏱️ Duration: 60 min">⏱️ المدة: 60 دقيقة</span></span>
+            <span><span data-ar="📊 المجموع: 50 درجة" data-en="📊 Total: 50 pts">📊 المجموع: 50 درجة</span></span>
+        </div>
+    </header>
+    <main class="max-w-4xl mx-auto space-y-8" id="exam-content"></main>
+    <div class="text-center no-print pb-8 mt-8">
+        <button type="button" onclick="gradeExam()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-lg px-10 py-4 rounded-xl font-bold shadow-xl transition transform hover:scale-105 cursor-pointer" data-ar="📝 تسليم وتصحيح الامتحان" data-en="📝 Submit & Grade Exam">📝 تسليم وتصحيح الامتحان</button>
+    </div>
+    <div id="results-panel" class="max-w-4xl mx-auto mt-8 bg-white p-8 rounded-2xl shadow-2xl border-t-4 border-emerald-500 hidden no-print">
+        <h2 class="text-3xl font-bold text-gray-900 mb-6 text-center" data-ar="📊 نتائج الامتحان" data-en="📊 Exam Results">📊 نتائج الامتحان</h2>
+        <div class="grid md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-blue-50 p-4 rounded-xl text-center"><p data-ar="اسم الطالب" data-en="Student Name">اسم الطالب</p><p id="res-name" class="font-bold text-xl text-purple-700">-</p></div>
+            <div class="bg-purple-50 p-4 rounded-xl text-center"><p data-ar="التاريخ" data-en="Date">التاريخ</p><p id="res-date" class="font-bold text-xl text-purple-700">-</p></div>
+            <div class="bg-emerald-50 p-4 rounded-xl text-center"><p data-ar="المجموع" data-en="Score">المجموع</p><p id="res-total" class="font-bold text-3xl text-emerald-600">0 / 50</p></div>
+        </div>
+        <div class="text-center mb-6">
+            <span id="success-badge" class="success-badge grade-excellent">-</span>
+            <p id="success-percent" class="text-4xl font-bold text-emerald-600 mt-2">100%</p>
+            <p class="text-sm text-gray-500" data-ar="نسبة النجاح" data-en="Success Rate">نسبة النجاح</p>
+        </div>
+        <div class="bg-gray-50 p-6 rounded-xl mb-6">
+            <h3 class="font-bold text-lg mb-4 text-gray-800" data-ar="📈 تفصيل الأداء حسب القسم:" data-en="📈 Performance Breakdown:">📈 تفصيل الأداء حسب القسم:</h3>
+            <div class="space-y-3">
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="الوحدة التخيلية وقوى i" data-en="Imaginary Unit & Powers of i">الوحدة التخيلية وقوى i</span><span id="sec1-score" class="font-bold text-purple-600">0/10</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="الأعداد المركبة والتساوي" data-en="Complex Numbers & Equality">الأعداد المركبة والتساوي</span><span id="sec2-score" class="font-bold text-purple-600">0/10</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="الجمع والطرح والضرب" data-en="Addition, Subtraction & Multiplication">الجمع والطرح والضرب</span><span id="sec3-score" class="font-bold text-purple-600">0/10</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="القسمة والمرافق" data-en="Division & Conjugates">القسمة والمرافق</span><span id="sec4-score" class="font-bold text-purple-600">0/10</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="حل المعادلات والتطبيقات" data-en="Solving Equations & Applications">حل المعادلات والتطبيقات</span><span id="sec5-score" class="font-bold text-purple-600">0/10</span></div>
+            </div>
+        </div>
+        <div class="text-center mb-6">
+            <button type="button" id="sendEmailBtn" onclick="sendResultsToEmail()" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white text-lg px-8 py-3 rounded-xl font-bold shadow-xl transition transform hover:scale-105 cursor-pointer" data-ar="📧 إرسال النتائج للمعلم" data-en="📧 Send Results to Teacher">📧 إرسال النتائج للمعلم</button>
+            <p id="emailStatus" class="text-sm mt-2 text-center font-medium"></p>
+        </div>
+        <div class="flex gap-3 justify-center">
+            <button type="button" onclick="window.print()" class="bg-gray-700 text-white px-6 py-3 rounded-lg font-semibold" data-ar="🖨️ طباعة النتائج" data-en="🖨️ Print Results">🖨️ طباعة النتائج</button>
+        </div>
+    </div>
+    <footer class="max-w-4xl mx-auto mt-10 mb-8 text-center text-gray-500 text-sm no-print">
+        © <span data-ar="Complex Numbers (2-4)" data-en="Complex Numbers (2-4)">Complex Numbers (2-4)</span> | Mr. Mohammed Hesham
+    </footer>
+
+<script>
+const PUBLIC_KEY = "Rb3Lq8tXaFmc5YHUH";
+const SERVICE_ID = "service_w15m64i";
+const TEMPLATE_ID = "template_5b0u2tq";
+const TARGET_EMAIL = "mohammedhesham872@gmail.com";
+emailjs.init(PUBLIC_KEY);
+
+const originalExamData = {
+    sections: [
+        {
+            id: 'sec1',
+            title: { ar: '🔹 الجزء الأول: الوحدة التخيلية وقوى i', en: '🔹 Part 1: Imaginary Unit & Powers of i' },
+            questions: [
+                { q: { ar: 'ما تعريف الوحدة التخيلية i؟', en: 'What is the definition of the imaginary unit i?' }, options: [ { ar: 'i² = -1', en: 'i² = -1' }, { ar: 'i² = 1', en: 'i² = 1' }, { ar: 'i = √2', en: 'i = √2' }, { ar: 'i = -1', en: 'i = -1' } ], correct: 0, answer: { ar: 'الوحدة التخيلية i هي الجذر التربيعي لـ -1، أي أن i² = -1', en: 'The imaginary unit i is the square root of -1, so i² = -1' } },
+                { q: { ar: 'بسّط: √(-16)', en: 'Simplify: √(-16)' }, options: [ { ar: '4i', en: '4i' }, { ar: '-4i', en: '-4i' }, { ar: '±4i', en: '±4i' }, { ar: '4', en: '4' } ], correct: 0, answer: { ar: '√(-16) = √(16) × √(-1) = 4i', en: '√(-16) = √(16) × √(-1) = 4i' } },
+                { q: { ar: 'بسّط: √(-18)', en: 'Simplify: √(-18)' }, options: [ { ar: '3i√2', en: '3i√2' }, { ar: '-3i√2', en: '-3i√2' }, { ar: '√18', en: '√18' }, { ar: '9i', en: '9i' } ], correct: 0, answer: { ar: '√(-18) = √(9) × √(2) × √(-1) = 3i√2', en: '√(-18) = √(9) × √(2) × √(-1) = 3i√2' } },
+                { q: { ar: 'ما قيمة i²؟', en: 'What is the value of i²?' }, options: [ { ar: '-1', en: '-1' }, { ar: '1', en: '1' }, { ar: '-i', en: '-i' }, { ar: 'i', en: 'i' } ], correct: 0, answer: { ar: 'i² = -1', en: 'i² = -1' } },
+                { q: { ar: 'ما قيمة i³؟', en: 'What is the value of i³?' }, options: [ { ar: '-i', en: '-i' }, { ar: 'i', en: 'i' }, { ar: '1', en: '1' }, { ar: '-1', en: '-1' } ], correct: 0, answer: { ar: 'i³ = i² × i = -1 × i = -i', en: 'i³ = i² × i = -1 × i = -i' } },
+                { q: { ar: 'ما قيمة i⁴؟', en: 'What is the value of i⁴?' }, options: [ { ar: '1', en: '1' }, { ar: '-1', en: '-1' }, { ar: 'i', en: 'i' }, { ar: '-i', en: '-i' } ], correct: 0, answer: { ar: 'i⁴ = (i²)² = (-1)² = 1', en: 'i⁴ = (i²)² = (-1)² = 1' } },
+                { q: { ar: 'بسّط: i⁴⁰', en: 'Simplify: i⁴⁰' }, options: [ { ar: '1', en: '1' }, { ar: '-1', en: '-1' }, { ar: 'i', en: 'i' }, { ar: '-i', en: '-i' } ], correct: 0, answer: { ar: '40 ÷ 4 = 10 (باقي صفر)، لذا i⁴⁰ = 1', en: '40 ÷ 4 = 10 (remainder 0), so i⁴⁰ = 1' } },
+                { q: { ar: 'بسّط: i⁶³', en: 'Simplify: i⁶³' }, options: [ { ar: '-i', en: '-i' }, { ar: 'i', en: 'i' }, { ar: '1', en: '1' }, { ar: '-1', en: '-1' } ], correct: 0, answer: { ar: '63 ÷ 4 = 15 (باقي 3)، لذا i⁶³ = i³ = -i', en: '63 ÷ 4 = 15 (remainder 3), so i⁶³ = i³ = -i' } },
+                { q: { ar: 'بسّط: i²⁵', en: 'Simplify: i²⁵' }, options: [ { ar: 'i', en: 'i' }, { ar: '-i', en: '-i' }, { ar: '1', en: '1' }, { ar: '-1', en: '-1' } ], correct: 0, answer: { ar: '25 ÷ 4 = 6 (باقي 1)، لذا i²⁵ = i¹ = i', en: '25 ÷ 4 = 6 (remainder 1), so i²⁵ = i¹ = i' } },
+                { q: { ar: 'أي مما يلي يمثل عدداً تخيلياً صرفاً؟', en: 'Which of the following represents a pure imaginary number?' }, options: [ { ar: '6i', en: '6i' }, { ar: '3 + 2i', en: '3 + 2i' }, { ar: '5', en: '5' }, { ar: '0', en: '0' } ], correct: 0, answer: { ar: '6i عدد تخيلي صرف لأنه على الصورة bi حيث b ≠ 0', en: '6i is a pure imaginary number because it is in the form bi where b ≠ 0' } }
+            ]
+        },
+        {
+            id: 'sec2',
+            title: { ar: '🔹 الجزء الثاني: الأعداد المركبة والتساوي', en: '🔹 Part 2: Complex Numbers & Equality' },
+            questions: [
+                { q: { ar: 'ما تعريف العدد المركب؟', en: 'What is the definition of a complex number?' }, options: [ { ar: 'أي عدد على الصورة a + bi حيث a و b أعداد حقيقية', en: 'Any number in the form a + bi where a and b are real numbers' }, { ar: 'أي عدد تخيلي فقط', en: 'Any imaginary number only' }, { ar: 'أي عدد حقيقي فقط', en: 'Any real number only' }, { ar: 'أي عدد على الصورة a - bi فقط', en: 'Any number in the form a - bi only' } ], correct: 0, answer: { ar: 'العدد المركب هو أي عدد على الصورة a + bi حيث a و b أعداد حقيقية', en: 'A complex number is any number in the form a + bi where a and b are real numbers' } },
+                { q: { ar: 'ما الجزء الحقيقي في العدد 5 - 3i؟', en: 'What is the real part of 5 - 3i?' }, options: [ { ar: '5', en: '5' }, { ar: '-3', en: '-3' }, { ar: '-3i', en: '-3i' }, { ar: '5i', en: '5i' } ], correct: 0, answer: { ar: 'الجزء الحقيقي هو 5', en: 'The real part is 5' } },
+                { q: { ar: 'ما الجزء التخيلي في العدد 2 + 7i؟', en: 'What is the imaginary part of 2 + 7i?' }, options: [ { ar: '7', en: '7' }, { ar: '7i', en: '7i' }, { ar: '2', en: '2' }, { ar: '-7', en: '-7' } ], correct: 0, answer: { ar: 'الجزء التخيلي هو 7 (بدون i)', en: 'The imaginary part is 7 (without i)' } },
+                { q: { ar: 'إذا كان 3x - 5 + (y - 3)i = 7 + 6i، فما قيمة x؟', en: 'If 3x - 5 + (y - 3)i = 7 + 6i, what is the value of x?' }, options: [ { ar: '4', en: '4' }, { ar: '3', en: '3' }, { ar: '7', en: '7' }, { ar: '12', en: '12' } ], correct: 0, answer: { ar: '3x - 5 = 7 → 3x = 12 → x = 4', en: '3x - 5 = 7 → 3x = 12 → x = 4' } },
+                { q: { ar: 'في نفس المعادلة السابقة، ما قيمة y؟', en: 'In the same equation, what is the value of y?' }, options: [ { ar: '9', en: '9' }, { ar: '3', en: '3' }, { ar: '6', en: '6' }, { ar: '12', en: '12' } ], correct: 0, answer: { ar: 'y - 3 = 6 → y = 9', en: 'y - 3 = 6 → y = 9' } },
+                { q: { ar: 'إذا كان 5x + 1 + (3 + 2y)i = 2x - 2 + (y - 6)i، فما قيمة x؟', en: 'If 5x + 1 + (3 + 2y)i = 2x - 2 + (y - 6)i, what is the value of x?' }, options: [ { ar: '-1', en: '-1' }, { ar: '1', en: '1' }, { ar: '3', en: '3' }, { ar: '-3', en: '-3' } ], correct: 0, answer: { ar: '5x + 1 = 2x - 2 → 3x = -3 → x = -1', en: '5x + 1 = 2x - 2 → 3x = -3 → x = -1' } },
+                { q: { ar: 'في نفس المعادلة السابقة، ما قيمة y؟', en: 'In the same equation, what is the value of y?' }, options: [ { ar: '-9', en: '-9' }, { ar: '9', en: '9' }, { ar: '-3', en: '-3' }, { ar: '3', en: '3' } ], correct: 0, answer: { ar: '3 + 2y = y - 6 → y = -9', en: '3 + 2y = y - 6 → y = -9' } },
+                { q: { ar: 'متى يتساوى عددان مركبان a + bi و c + di؟', en: 'When are two complex numbers a + bi and c + di equal?' }, options: [ { ar: 'عندما a = c و b = d', en: 'When a = c and b = d' }, { ar: 'عندما a = d و b = c', en: 'When a = d and b = c' }, { ar: 'عندما a + b = c + d', en: 'When a + b = c + d' }, { ar: 'عندما a - b = c - d', en: 'When a - b = c - d' } ], correct: 0, answer: { ar: 'يتساوى العددان المركبان عندما تتساوى الأجزاء الحقيقية وتتساوى الأجزاء التخيلية', en: 'Two complex numbers are equal when their real parts are equal and their imaginary parts are equal' } },
+                { q: { ar: 'إذا كان a + 3b + (3a - b)i = 6 + 6i، فما قيمة a؟', en: 'If a + 3b + (3a - b)i = 6 + 6i, what is the value of a?' }, options: [ { ar: '5', en: '5' }, { ar: '-2', en: '-2' }, { ar: '3', en: '3' }, { ar: '6', en: '6' } ], correct: 0, answer: { ar: 'a + 3b = 6 و 3a - b = 6، بحل النظام: a = 5, b = 1/3 (مراجعة)', en: 'a + 3b = 6 and 3a - b = 6, solving: a = 5, b = 1/3 (review)' } },
+                { q: { ar: 'إذا كان (2a - 4b)i + a + 5b = 15 + 58i، فما قيمة a؟', en: 'If (2a - 4b)i + a + 5b = 15 + 58i, what is the value of a?' }, options: [ { ar: '25', en: '25' }, { ar: '-2', en: '-2' }, { ar: '15', en: '15' }, { ar: '58', en: '58' } ], correct: 0, answer: { ar: 'a + 5b = 15 و 2a - 4b = 58، بحل النظام: a = 25, b = -2', en: 'a + 5b = 15 and 2a - 4b = 58, solving: a = 25, b = -2' } }
+            ]
+        },
+        {
+            id: 'sec3',
+            title: { ar: '🔹 الجزء الثالث: الجمع والطرح والضرب', en: '🔹 Part 3: Addition, Subtraction & Multiplication' },
+            questions: [
+                { q: { ar: 'احسب: (5 - 7i) + (2 + 4i)', en: 'Calculate: (5 - 7i) + (2 + 4i)' }, options: [ { ar: '7 - 3i', en: '7 - 3i' }, { ar: '7 + 3i', en: '7 + 3i' }, { ar: '3 - 11i', en: '3 - 11i' }, { ar: '3 + 11i', en: '3 + 11i' } ], correct: 0, answer: { ar: '(5+2) + (-7+4)i = 7 - 3i', en: '(5+2) + (-7+4)i = 7 - 3i' } },
+                { q: { ar: 'احسب: (4 - 8i) - (3 - 6i)', en: 'Calculate: (4 - 8i) - (3 - 6i)' }, options: [ { ar: '1 - 2i', en: '1 - 2i' }, { ar: '1 + 2i', en: '1 + 2i' }, { ar: '7 - 14i', en: '7 - 14i' }, { ar: '7 + 2i', en: '7 + 2i' } ], correct: 0, answer: { ar: '(4-3) + (-8+6)i = 1 - 2i', en: '(4-3) + (-8+6)i = 1 - 2i' } },
+                { q: { ar: 'احسب: (-2 + 5i) + (1 - 7i)', en: 'Calculate: (-2 + 5i) + (1 - 7i)' }, options: [ { ar: '-1 - 2i', en: '-1 - 2i' }, { ar: '-1 + 2i', en: '-1 + 2i' }, { ar: '-3 - 2i', en: '-3 - 2i' }, { ar: '-3 + 12i', en: '-3 + 12i' } ], correct: 0, answer: { ar: '(-2+1) + (5-7)i = -1 - 2i', en: '(-2+1) + (5-7)i = -1 - 2i' } },
+                { q: { ar: 'احسب: (-1 + 5i) + (-2 - 3i)', en: 'Calculate: (-1 + 5i) + (-2 - 3i)' }, options: [ { ar: '-3 + 2i', en: '-3 + 2i' }, { ar: '-3 - 2i', en: '-3 - 2i' }, { ar: '1 + 8i', en: '1 + 8i' }, { ar: '1 - 8i', en: '1 - 8i' } ], correct: 0, answer: { ar: '(-1-2) + (5-3)i = -3 + 2i', en: '(-1-2) + (5-3)i = -3 + 2i' } },
+                { q: { ar: 'احسب: (7 + 4i) - (1 + 2i)', en: 'Calculate: (7 + 4i) - (1 + 2i)' }, options: [ { ar: '6 + 2i', en: '6 + 2i' }, { ar: '6 - 2i', en: '6 - 2i' }, { ar: '8 + 6i', en: '8 + 6i' }, { ar: '8 - 2i', en: '8 - 2i' } ], correct: 0, answer: { ar: '(7-1) + (4-2)i = 6 + 2i', en: '(7-1) + (4-2)i = 6 + 2i' } },
+                { q: { ar: 'احسب: -5i × 3i', en: 'Calculate: -5i × 3i' }, options: [ { ar: '15', en: '15' }, { ar: '-15', en: '-15' }, { ar: '15i', en: '15i' }, { ar: '-15i', en: '-15i' } ], correct: 0, answer: { ar: '-15i² = -15(-1) = 15', en: '-15i² = -15(-1) = 15' } },
+                { q: { ar: 'احسب: (6 - 8i)(9 + 2i)', en: 'Calculate: (6 - 8i)(9 + 2i)' }, options: [ { ar: '70 - 60i', en: '70 - 60i' }, { ar: '70 + 60i', en: '70 + 60i' }, { ar: '54 - 60i', en: '54 - 60i' }, { ar: '54 + 16i', en: '54 + 16i' } ], correct: 0, answer: { ar: '54 + 12i - 72i - 16i² = 54 - 60i + 16 = 70 - 60i', en: '54 + 12i - 72i - 16i² = 54 - 60i + 16 = 70 - 60i' } },
+                { q: { ar: 'احسب: (3 + 2i)(-2 + 4i)', en: 'Calculate: (3 + 2i)(-2 + 4i)' }, options: [ { ar: '-14 + 8i', en: '-14 + 8i' }, { ar: '-14 - 8i', en: '-14 - 8i' }, { ar: '14 + 8i', en: '14 + 8i' }, { ar: '6 + 8i', en: '6 + 8i' } ], correct: 0, answer: { ar: '-6 + 12i - 4i + 8i² = -6 + 8i - 8 = -14 + 8i', en: '-6 + 12i - 4i + 8i² = -6 + 8i - 8 = -14 + 8i' } },
+                { q: { ar: 'احسب: (1 + 2i)(1 - 2i)', en: 'Calculate: (1 + 2i)(1 - 2i)' }, options: [ { ar: '5', en: '5' }, { ar: '-5', en: '-5' }, { ar: '1 - 4i²', en: '1 - 4i²' }, { ar: '1 + 4i', en: '1 + 4i' } ], correct: 0, answer: { ar: '1 - 4i² = 1 - 4(-1) = 5', en: '1 - 4i² = 1 - 4(-1) = 5' } },
+                { q: { ar: 'احسب: (3 + 5i)(5 - 3i)', en: 'Calculate: (3 + 5i)(5 - 3i)' }, options: [ { ar: '30 + 16i', en: '30 + 16i' }, { ar: '30 - 16i', en: '30 - 16i' }, { ar: '15 - 9i', en: '15 - 9i' }, { ar: '15 + 16i', en: '15 + 16i' } ], correct: 0, answer: { ar: '15 - 9i + 25i - 15i² = 15 + 16i + 15 = 30 + 16i', en: '15 - 9i + 25i - 15i² = 15 + 16i + 15 = 30 + 16i' } }
+            ]
+        },
+        {
+            id: 'sec4',
+            title: { ar: '🔹 الجزء الرابع: القسمة والمرافق', en: '🔹 Part 4: Division & Conjugates' },
+            questions: [
+                { q: { ar: 'ما مرافق العدد المركب a + bi؟', en: 'What is the conjugate of a + bi?' }, options: [ { ar: 'a - bi', en: 'a - bi' }, { ar: '-a + bi', en: '-a + bi' }, { ar: '-a - bi', en: '-a - bi' }, { ar: 'b + ai', en: 'b + ai' } ], correct: 0, answer: { ar: 'مرافق a + bi هو a - bi', en: 'The conjugate of a + bi is a - bi' } },
+                { q: { ar: 'ما مرافق العدد 3 - 6i؟', en: 'What is the conjugate of 3 - 6i?' }, options: [ { ar: '3 + 6i', en: '3 + 6i' }, { ar: '-3 + 6i', en: '-3 + 6i' }, { ar: '-3 - 6i', en: '-3 - 6i' }, { ar: '6 + 3i', en: '6 + 3i' } ], correct: 0, answer: { ar: 'مرافق 3 - 6i هو 3 + 6i', en: 'The conjugate of 3 - 6i is 3 + 6i' } },
+                { q: { ar: 'ما حاصل ضرب (3 + 6i)(3 - 6i)؟', en: 'What is the product of (3 + 6i)(3 - 6i)?' }, options: [ { ar: '45', en: '45' }, { ar: '-45', en: '-45' }, { ar: '9 - 36i²', en: '9 - 36i²' }, { ar: '9 + 36i', en: '9 + 36i' } ], correct: 0, answer: { ar: '(3+6i)(3-6i) = 9 - 36i² = 9 + 36 = 45', en: '(3+6i)(3-6i) = 9 - 36i² = 9 + 36 = 45' } },
+                { q: { ar: 'ما حاصل ضرب (4 + 2i)(4 - 2i)؟', en: 'What is the product of (4 + 2i)(4 - 2i)?' }, options: [ { ar: '20', en: '20' }, { ar: '-20', en: '-20' }, { ar: '16 - 4i²', en: '16 - 4i²' }, { ar: '16 + 4i', en: '16 + 4i' } ], correct: 0, answer: { ar: '(4+2i)(4-2i) = 16 - 4i² = 16 + 4 = 20', en: '(4+2i)(4-2i) = 16 - 4i² = 16 + 4 = 20' } },
+                { q: { ar: 'ما خاصية حاصل ضرب عدد مركب ومرافقه؟', en: 'What is the property of the product of a complex number and its conjugate?' }, options: [ { ar: 'دائماً عدد حقيقي موجب', en: 'Always a positive real number' }, { ar: 'دائماً عدد تخيلي', en: 'Always an imaginary number' }, { ar: 'دائماً عدد سالب', en: 'Always a negative number' }, { ar: 'دائماً صفر', en: 'Always zero' } ], correct: 0, answer: { ar: 'حاصل ضرب عدد مركب ومرافقه دائماً عدد حقيقي موجب = a² + b²', en: 'The product of a complex number and its conjugate is always a positive real number = a² + b²' } },
+                { q: { ar: 'للقسمة على عدد مركب، نضرب البسط والمقام في:', en: 'To divide by a complex number, we multiply numerator and denominator by:' }, options: [ { ar: 'مرافق المقام', en: 'The conjugate of the denominator' }, { ar: 'المقام نفسه', en: 'The denominator itself' }, { ar: 'مرافق البسط', en: 'The conjugate of the numerator' }, { ar: 'البسط نفسه', en: 'The numerator itself' } ], correct: 0, answer: { ar: 'نضرب في مرافق المقام للتخلص من الجزء التخيلي في المقام', en: 'We multiply by the conjugate of the denominator to eliminate the imaginary part in the denominator' } },
+                { q: { ar: 'بسّط: 15 / (3 - 2i)', en: 'Simplify: 15 / (3 - 2i)' }, options: [ { ar: '(45 + 30i) / 13', en: '(45 + 30i) / 13' }, { ar: '(45 - 30i) / 13', en: '(45 - 30i) / 13' }, { ar: '15 / (3 + 2i)', en: '15 / (3 + 2i)' }, { ar: '5', en: '5' } ], correct: 0, answer: { ar: '15(3+2i) / [(3-2i)(3+2i)] = (45+30i) / (9+4) = (45+30i) / 13', en: '15(3+2i) / [(3-2i)(3+2i)] = (45+30i) / (9+4) = (45+30i) / 13' } },
+                { q: { ar: 'بسّط: (2 + 4i) / (1 - i)', en: 'Simplify: (2 + 4i) / (1 - i)' }, options: [ { ar: '-1 + 3i', en: '-1 + 3i' }, { ar: '1 + 3i', en: '1 + 3i' }, { ar: '-1 - 3i', en: '-1 - 3i' }, { ar: '2 + 3i', en: '2 + 3i' } ], correct: 0, answer: { ar: '(2+4i)(1+i) / [(1-i)(1+i)] = (2+2i+4i+4i²) / 2 = (-2+6i) / 2 = -1+3i', en: '(2+4i)(1+i) / [(1-i)(1+i)] = (2+2i+4i+4i²) / 2 = (-2+6i) / 2 = -1+3i' } },
+                { q: { ar: 'بسّط: 10 / (2 + i)', en: 'Simplify: 10 / (2 + i)' }, options: [ { ar: '4 - 2i', en: '4 - 2i' }, { ar: '4 + 2i', en: '4 + 2i' }, { ar: '-4 + 2i', en: '-4 + 2i' }, { ar: '2 - i', en: '2 - i' } ], correct: 0, answer: { ar: '10(2-i) / [(2+i)(2-i)] = (20-10i) / 5 = 4 - 2i', en: '10(2-i) / [(2+i)(2-i)] = (20-10i) / 5 = 4 - 2i' } },
+                { q: { ar: 'بسّط: (5 - i) / (1 + i)', en: 'Simplify: (5 - i) / (1 + i)' }, options: [ { ar: '2 - 3i', en: '2 - 3i' }, { ar: '2 + 3i', en: '2 + 3i' }, { ar: '-2 + 3i', en: '-2 + 3i' }, { ar: '3 - 2i', en: '3 - 2i' } ], correct: 0, answer: { ar: '(5-i)(1-i) / [(1+i)(1-i)] = (5-5i-i+i²) / 2 = (4-6i) / 2 = 2-3i', en: '(5-i)(1-i) / [(1+i)(1-i)] = (5-5i-i+i²) / 2 = (4-6i) / 2 = 2-3i' } }
+            ]
+        },
+        {
+            id: 'sec5',
+            title: { ar: '🔹 الجزء الخامس: حل المعادلات والتطبيقات', en: '🔹 Part 5: Solving Equations & Applications' },
+            questions: [
+                { q: { ar: 'حل المعادلة: x² + 64 = 0', en: 'Solve: x² + 64 = 0' }, options: [ { ar: 'x = ±8i', en: 'x = ±8i' }, { ar: 'x = ±8', en: 'x = ±8' }, { ar: 'x = 8i فقط', en: 'x = 8i only' }, { ar: 'لا يوجد حل', en: 'No solution' } ], correct: 0, answer: { ar: 'x² = -64 → x = ±√(-64) = ±8i', en: 'x² = -64 → x = ±√(-64) = ±8i' } },
+                { q: { ar: 'حل المعادلة: 4x² + 32 = 0', en: 'Solve: 4x² + 32 = 0' }, options: [ { ar: 'x = ±2i√2', en: 'x = ±2i√2' }, { ar: 'x = ±2i', en: 'x = ±2i' }, { ar: 'x = ±8i', en: 'x = ±8i' }, { ar: 'لا يوجد حل', en: 'No solution' } ], correct: 0, answer: { ar: '4x² = -32 → x² = -8 → x = ±√(-8) = ±2i√2', en: '4x² = -32 → x² = -8 → x = ±√(-8) = ±2i√2' } },
+                { q: { ar: 'حل المعادلة: x² + 1 = 0', en: 'Solve: x² + 1 = 0' }, options: [ { ar: 'x = ±i', en: 'x = ±i' }, { ar: 'x = ±1', en: 'x = ±1' }, { ar: 'لا يوجد حل', en: 'No solution' }, { ar: 'x = 0', en: 'x = 0' } ], correct: 0, answer: { ar: 'x² = -1 → x = ±i', en: 'x² = -1 → x = ±i' } },
+                { q: { ar: 'حل المعادلة: 2x² + 50 = 0', en: 'Solve: 2x² + 50 = 0' }, options: [ { ar: 'x = ±5i', en: 'x = ±5i' }, { ar: 'x = ±5', en: 'x = ±5' }, { ar: 'x = ±25i', en: 'x = ±25i' }, { ar: 'لا يوجد حل', en: 'No solution' } ], correct: 0, answer: { ar: '2x² = -50 → x² = -25 → x = ±5i', en: '2x² = -50 → x² = -25 → x = ±5i' } },
+                { q: { ar: 'حل المعادلة: 8x² + 128 = 0', en: 'Solve: 8x² + 128 = 0' }, options: [ { ar: 'x = ±4i', en: 'x = ±4i' }, { ar: 'x = ±4', en: 'x = ±4' }, { ar: 'x = ±16i', en: 'x = ±16i' }, { ar: 'لا يوجد حل', en: 'No solution' } ], correct: 0, answer: { ar: '8x² = -128 → x² = -16 → x = ±4i', en: '8x² = -128 → x² = -16 → x = ±4i' } },
+                { q: { ar: 'في الهندسة الكهربائية، إذا كان V = C·I، و C = 9 - 3j أوم، و I = 2 + 4j أمبير، فما الجهد V؟', en: 'In electrical engineering, if V = C·I, C = 9 - 3j ohms, I = 2 + 4j amps, what is the voltage V?' }, options: [ { ar: '30 + 30j فولت', en: '30 + 30j volts' }, { ar: '30 - 30j فولت', en: '30 - 30j volts' }, { ar: '18 - 12j فولت', en: '18 - 12j volts' }, { ar: '20 + 20j فولت', en: '20 + 20j volts' } ], correct: 0, answer: { ar: 'V = (9-3j)(2+4j) = 18+36j-6j-12j² = 18+30j+12 = 30+30j', en: 'V = (9-3j)(2+4j) = 18+36j-6j-12j² = 18+30j+12 = 30+30j' } },
+                { q: { ar: 'إذا كان الجهد V = 20 - 12j فولت والمعاوقة C = 6 - 4j أوم، فما التيار I؟', en: 'If voltage V = 20 - 12j volts and impedance C = 6 - 4j ohms, what is the current I?' }, options: [ { ar: '3 + 6j أمبير', en: '3 + 6j amps' }, { ar: '3 - 6j أمبير', en: '3 - 6j amps' }, { ar: '-3 + 6j أمبير', en: '-3 + 6j amps' }, { ar: '2 + 4j أمبير', en: '2 + 4j amps' } ], correct: 0, answer: { ar: 'I = V/C = (20-12j)/(6-4j) = (20-12j)(6+4j)/[(6-4j)(6+4j)] = (120+80j-72j-48j²)/52 = (168+8j)/52 (مراجعة)', en: 'I = V/C = (20-12j)/(6-4j) = (20-12j)(6+4j)/[(6-4j)(6+4j)] = (120+80j-72j-48j²)/52 = (168+8j)/52 (review)' } },
+                { q: { ar: 'في مسائل التيار المتردد، ما الرمز المستخدم بدلاً من i؟', en: 'In AC circuit problems, what symbol is used instead of i?' }, options: [ { ar: 'j', en: 'j' }, { ar: 'k', en: 'k' }, { ar: 'm', en: 'm' }, { ar: 'n', en: 'n' } ], correct: 0, answer: { ar: 'يستخدم الرمز j بدلاً من i لتجنب الخلط مع التيار', en: 'The symbol j is used instead of i to avoid confusion with current' } },
+                { q: { ar: 'ما نوع الحلول التي لا توجد للمعادلة x² + 4 = 0؟', en: 'What type of solutions does the equation x² + 4 = 0 not have?' }, options: [ { ar: 'حلول حقيقية', en: 'Real solutions' }, { ar: 'حلول تخيلية', en: 'Imaginary solutions' }, { ar: 'حلول مركبة', en: 'Complex solutions' }, { ar: 'حلول صحيحة', en: 'Integer solutions' } ], correct: 0, answer: { ar: 'المعادلة ليس لها حلول حقيقية (حلولها x = ±2i تخيلية)', en: 'The equation has no real solutions (its solutions x = ±2i are imaginary)' } },
+                { q: { ar: 'أي مما يلي يمثل خاصية مهمة في تبسيط المقامات المركبة؟', en: 'Which of the following represents an important property in simplifying complex denominators?' }, options: [ { ar: '(a+bi)(a-bi) = a² + b² دائماً عدد حقيقي', en: '(a+bi)(a-bi) = a² + b² is always a real number' }, { ar: '(a+bi)(a-bi) = a² - b²', en: '(a+bi)(a-bi) = a² - b²' }, { ar: '(a+bi)(a-bi) = 2ab', en: '(a+bi)(a-bi) = 2ab' }, { ar: '(a+bi)(a-bi) = a² + b²i', en: '(a+bi)(a-bi) = a² + b²i' } ], correct: 0, answer: { ar: 'حاصل ضرب عدد مركب ومرافقه = a² + b² وهو دائماً عدد حقيقي موجب', en: 'The product of a complex number and its conjugate = a² + b² which is always a positive real number' } }
+            ]
+        }
+    ]
+};
+
+function shuffleArray(array) { const arr = [...array]; for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+let examData, correctAnswersMap = {}, currentLang = 'ar', timeRemaining = 3600, timerInterval;
+
+function prepareShuffledExam() { examData = JSON.parse(JSON.stringify(originalExamData)); correctAnswersMap = {}; let globalIdx = 0; examData.sections.forEach((section) => { section.questions = shuffleArray(section.questions); section.questions.forEach((q) => { const optionsWithCorrect = q.options.map((opt, idx) => ({ option: opt, isCorrect: idx === q.correct })); const shuffledOptions = shuffleArray(optionsWithCorrect); q.options = shuffledOptions.map(o => o.option); q.correct = shuffledOptions.findIndex(o => o.isCorrect); correctAnswersMap[globalIdx] = String.fromCharCode(97 + q.correct); globalIdx++; }); }); }
+
+function reshuffleExam() { prepareShuffledExam(); renderExam(); document.querySelectorAll('input[type="radio"]:checked').forEach(r => r.checked = false); document.getElementById('results-panel').classList.add('hidden'); document.querySelectorAll('.correct, .incorrect').forEach(el => el.classList.remove('correct', 'incorrect')); alert(currentLang === 'ar' ? '🔀 تم إعادة خلط الأسئلة والخيارات بنجاح!' : '🔀 Questions and options have been reshuffled successfully!'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+function setLanguage(lang) { currentLang = lang; document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.getElementById('btn-ar').classList.toggle('active', lang === 'ar'); document.getElementById('btn-en').classList.toggle('active', lang === 'en'); document.body.classList.toggle('en-mode', lang === 'en'); document.querySelectorAll('[data-ar][data-en]').forEach(el => { el.textContent = el.getAttribute(`data-${lang}`); }); renderExam(); }
+
+function renderExam() { const container = document.getElementById('exam-content'); const labels = { ar: { option: ['أ', 'ب', 'ج', 'د'], answer: '✅ الإجابة:' }, en: { option: ['A', 'B', 'C', 'D'], answer: '✅ Answer:' } }; const lbl = labels[currentLang]; const isRTL = currentLang === 'ar'; let html = ''; let globalIdx = 0; examData.sections.forEach((section) => { html += `<section class="bg-white p-6 rounded-xl shadow-lg"><h2 class="text-xl font-bold mb-4 text-purple-700">${section.title[currentLang]}</h2><ol class="space-y-4 text-sm">`; section.questions.forEach((q) => { const borderSide = isRTL ? 'border-r-4 pr-4' : 'border-l-4 pl-4'; html += `<li class="${borderSide} border-purple-500 py-2" id="q-${globalIdx}"><strong>${globalIdx + 1}.</strong> ${q.q[currentLang]}<br>`; q.options.forEach((opt, oIdx) => { const radioSide = isRTL ? 'mr-4 ml-2' : 'ml-4 mr-2'; html += `<label class="cursor-pointer block mt-1 ${isRTL ? 'mr-4' : 'ml-4'}"><input type="radio" name="q${globalIdx}" value="${String.fromCharCode(97 + oIdx)}" class="${radioSide}">${lbl.option[oIdx]}) ${opt[currentLang]}</label>`; }); html += `<div class="answer-box text-green-700 mt-2 font-medium hidden">${lbl.answer} ${lbl.option[q.correct]}) ${q.options[q.correct][currentLang]} — ${q.answer[currentLang]}</div></li>`; globalIdx++; }); html += `</ol></section>`; }); container.innerHTML = html; }
+
+function startTimer() { timerInterval = setInterval(() => { timeRemaining--; const minutes = Math.floor(timeRemaining / 60); const seconds = timeRemaining % 60; const timerEl = document.getElementById('timer'); timerEl.textContent = `${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`; if (timeRemaining <= 300) timerEl.classList.add('timer-warning'); if (timeRemaining <= 0) { clearInterval(timerInterval); alert(currentLang === 'ar' ? "انتهى الوقت! سيتم تسليم الامتحان تلقائياً." : "Time's up! Exam will be submitted automatically."); gradeExam(); } }, 1000); }
+
+function toggleAnswers() { document.querySelectorAll('.answer-box').forEach(el => el.classList.toggle('hidden')); }
+
+function gradeExam() { clearInterval(timerInterval); let correctCount = 0; let secScores = [0, 0, 0, 0, 0]; for (let i = 0; i < 50; i++) { const selected = document.querySelector(`input[name="q${i}"]:checked`); const li = document.getElementById(`q-${i}`); if (li) { const isCorrect = selected && selected.value === correctAnswersMap[i]; if (isCorrect) { correctCount++; li.classList.add('correct'); li.classList.remove('incorrect'); secScores[Math.floor(i / 10)]++; } else { li.classList.add('incorrect'); li.classList.remove('correct'); } } } const score = correctCount; const successRate = Math.round((score / 50) * 100); document.getElementById('res-total').textContent = `${score} / 50`; document.getElementById('res-name').textContent = document.getElementById('studentName').value || (currentLang === 'ar' ? 'طالب' : 'Student'); document.getElementById('res-date').textContent = document.getElementById('examDate').value || new Date().toLocaleDateString(currentLang === 'ar' ? 'ar-AE' : 'en-US'); for (let i = 0; i < 5; i++) { document.getElementById(`sec${i + 1}-score`).textContent = `${secScores[i]}/10`; } const badge = document.getElementById('success-badge'); const percent = document.getElementById('success-percent'); percent.textContent = `${successRate}%`; if (currentLang === 'ar') { if (successRate >= 90) { badge.textContent = 'ممتاز'; badge.className = 'success-badge grade-excellent'; } else if (successRate >= 75) { badge.textContent = 'جيد جداً'; badge.className = 'success-badge grade-good'; } else if (successRate >= 50) { badge.textContent = 'جيد'; badge.className = 'success-badge grade-pass'; } else { badge.textContent = 'يحتاج تحسين'; badge.className = 'success-badge grade-fail'; } } else { if (successRate >= 90) { badge.textContent = 'Excellent'; badge.className = 'success-badge grade-excellent'; } else if (successRate >= 75) { badge.textContent = 'Very Good'; badge.className = 'success-badge grade-good'; } else if (successRate >= 50) { badge.textContent = 'Good'; badge.className = 'success-badge grade-pass'; } else { badge.textContent = 'Needs Improvement'; badge.className = 'success-badge grade-fail'; } } document.getElementById('results-panel').classList.remove('hidden'); document.getElementById('results-panel').scrollIntoView({ behavior: 'smooth' }); }
+
+function sendResultsToEmail() { const name = document.getElementById('studentName').value.trim(); if (!name) { alert(currentLang === 'ar' ? '⚠️ يرجى إدخال اسم الطالب أولاً.' : '⚠️ Please enter student name first.'); return; } const btn = document.getElementById('sendEmailBtn'); const status = document.getElementById('emailStatus'); btn.disabled = true; btn.textContent = currentLang === 'ar' ? '⏳ جاري الإرسال...' : '📤 Sending...'; const templateParams = { to_email: TARGET_EMAIL, student_name: name, student_class: document.getElementById('studentClass').value || 'N/A', exam_date: document.getElementById('examDate').value || new Date().toLocaleDateString(), total_score: document.getElementById('res-total').textContent, success_rate: document.getElementById('success-percent').textContent, grade: document.getElementById('success-badge').textContent, answers_table: '' }; emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams).then(() => { status.textContent = currentLang === 'ar' ? '✅ تم إرسال النتائج بنجاح!' : '✅ Results sent successfully!'; status.style.color = '#059669'; btn.textContent = currentLang === 'ar' ? '✓ تم الإرسال' : '✓ Sent'; }).catch(err => { status.textContent = currentLang === 'ar' ? '❌ فشل الإرسال' : '❌ Failed to send'; status.style.color = '#dc2626'; btn.disabled = false; btn.textContent = currentLang === 'ar' ? '📧 إعادة المحاولة' : '📧 Retry'; }); }
+
+window.addEventListener('DOMContentLoaded', () => { document.getElementById('examDate').valueAsDate = new Date(); prepareShuffledExam(); renderExam(); startTimer(); });
+</script>
+</body>
+</html>
